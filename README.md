@@ -2,48 +2,45 @@
 
 **Assign. Execute. Verify. Reward.**
 
-TaskLedger is an enterprise workforce management platform that connects task execution, verified employee performance, and financial incentives through a transparent, auditable credit-based reward system.
+TaskLedger is an enterprise workforce management platform built with a separated three-tier client-server architecture:
 
-## Core Principles
+- **`client/`**: Independent React + Vite + TypeScript frontend (`http://localhost:5173`)
+- **`server/`**: Independent Node.js + Express.js + TypeScript + Prisma backend (`http://localhost:5000`, `/api/v1`)
+- **PostgreSQL 18.6**: Persistent relational database (`taskledger_db`)
 
-- **Verified Contribution Over Volume**: Rewards are issued only upon authorized manager approval of documented work.
-- **Immutable Financial Ledger**: Employee credit wallets are append-only ledgers; balances are derived from valid transactions.
-- **Server-Side Authorization**: Every operation enforces identity, active status, organization isolation, role, team membership, and resource ownership on the server.
-- **Incremental Delivery**: Built across 4 structured releases, starting with Release 1 (MVP).
+## Development Commands
 
-## Tech Stack
+```bash
+# Install all workspace dependencies
+npm install
 
-- **Frontend**: Next.js (App Router), React, TypeScript (strict), Tailwind CSS, shadcn/ui, Lucide React, React Hook Form, Zod, dnd-kit, Recharts, Sonner
-- **Backend**: Next.js Server Actions & Route Handlers, Prisma ORM, PostgreSQL, Auth.js, bcryptjs, Supabase Private Storage
-- **Testing**: Vitest, Playwright
+# Run database migrations and seed development accounts
+npm run db:deploy
+npm run db:seed
 
-## Getting Started
+# Start both client (5173) and server (5000) together
+npm run dev
 
-1. Copy `.env.example` to `.env` and configure `DATABASE_URL`, `AUTH_SECRET`, and storage credentials.
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-3. Run database migrations and seed development accounts:
-   ```bash
-   npx prisma migrate dev
-   npm run db:seed
-   ```
-4. Start the development server:
-   ```bash
-   npm run dev
-   ```
+# Start independently
+npm run dev:server
+npm run dev:client
+
+# Verification
+npm run lint
+npm run typecheck
+npm run test:unit
+npm run test:integration
+npm run build
+npm run test:e2e
+```
 
 ## Documentation
 
-- [Requirements](docs/REQUIREMENTS.md)
 - [Architecture](docs/ARCHITECTURE.md)
+- [REST API Contracts](docs/API.md)
 - [Database Schema](docs/DATABASE.md)
 - [Permissions Matrix](docs/PERMISSIONS.md)
-- [Task State Machine](docs/STATE_MACHINE.md)
 - [Security](docs/SECURITY.md)
-- [Testing](docs/TESTING.md)
+- [Migration Plan](docs/MIGRATION_PLAN.md)
 - [Deployment](docs/DEPLOYMENT.md)
-- [Architecture Decisions](docs/DECISIONS.md)
 - [Implementation Progress](docs/IMPLEMENTATION_PROGRESS.md)
-# TaskLeadger
