@@ -18,17 +18,13 @@ test.describe("Manager Dashboard & Authorization", () => {
     ).toBeVisible();
 
     for (const label of [
-      "Managed Teams",
-      "Assigned Tasks",
-      "Active Tasks",
-      "Pending Reviews",
-      "Blocked Tasks",
-      "Completed Tasks",
+      "Authorized Teams",
+      "Team Members",
+      "Active Projects",
     ]) {
       await expect(page.getByText(label, { exact: true })).toBeVisible();
     }
 
-    // Mobile responsive navigation check
     await page.setViewportSize({ width: 375, height: 812 });
     await page.getByRole("button", { name: "Open navigation" }).click();
     await expect(
@@ -36,7 +32,6 @@ test.describe("Manager Dashboard & Authorization", () => {
     ).toBeVisible();
     await page.getByRole("button", { name: "Close navigation" }).click();
 
-    // Cross-role guards
     await page.goto("/admin");
     await expect(page).toHaveURL(/\/manager$/);
     await page.goto("/employee");

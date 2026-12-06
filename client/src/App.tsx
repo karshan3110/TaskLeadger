@@ -9,6 +9,11 @@ import { LoginPage } from "@/pages/LoginPage";
 import { AdminDashboardPage } from "@/pages/AdminDashboardPage";
 import { ManagerDashboardPage } from "@/pages/ManagerDashboardPage";
 import { EmployeeDashboardPage } from "@/pages/EmployeeDashboardPage";
+import { UsersPage } from "@/pages/admin/UsersPage";
+import { DepartmentsPage } from "@/pages/admin/DepartmentsPage";
+import { TeamsPage } from "@/pages/admin/TeamsPage";
+import { ProjectsPage } from "@/pages/admin/ProjectsPage";
+import { ManagerTeamPage } from "@/pages/manager/ManagerTeamPage";
 
 const queryClient = new QueryClient();
 
@@ -44,6 +49,10 @@ export function App() {
               }
             >
               <Route path="/admin" element={<AdminDashboardPage />} />
+              <Route path="/admin/users" element={<UsersPage />} />
+              <Route path="/admin/departments" element={<DepartmentsPage />} />
+              <Route path="/admin/teams" element={<TeamsPage />} />
+              <Route path="/admin/projects" element={<ProjectsPage />} />
             </Route>
 
             <Route
@@ -54,6 +63,8 @@ export function App() {
               }
             >
               <Route path="/manager" element={<ManagerDashboardPage />} />
+              <Route path="/manager/team" element={<ManagerTeamPage />} />
+              <Route path="/manager/projects" element={<ProjectsPage />} />
             </Route>
 
             <Route

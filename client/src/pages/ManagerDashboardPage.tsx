@@ -1,7 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import { Badge } from "@/components/ui/badge";
 import {
   Card,
+  CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
@@ -10,12 +12,17 @@ import {
 interface ManagerDashboardData {
   stats: {
     teamCount: number;
-    assignedCount: number;
-    activeCount: number;
-    pendingReviewCount: number;
-    blockedCount: number;
-    completedCount: number;
+    teamMemberCount: number;
+    activeProjectCount: number;
   };
+  teams: Array<{
+    id: string;
+    code: string | null;
+    name: string;
+    departmentName: string | null;
+    memberCount: number;
+    projectCount: number;
+  }>;
 }
 
 export function ManagerDashboardPage() {
@@ -29,7 +36,9 @@ export function ManagerDashboardPage() {
 
   if (isLoading) {
     return (
-      <p className="text-xs text-muted-foreground">Loading manager metrics...</p>
+      <p className="text-xs text-muted-foreground">
+        Loading manager metrics...
+      </p>
     );
   }
   if (isError || !data) {
@@ -41,12 +50,9 @@ export function ManagerDashboardPage() {
   }
 
   const cards = [
-    { label: "Managed Teams", value: data.stats.teamCount },
-    { label: "Assigned Tasks", value: data.stats.assignedCount },
-    { label: "Active Tasks", value: data.stats.activeCount },
-    { label: "Pending Reviews", value: data.stats.pendingReviewCount },
-    { label: "Blocked Tasks", value: data.stats.blockedCount },
-    { label: "Completed Tasks", value: data.stats.completedCount },
+    { label: "Authorized Teams", value: data.stats.teamCount },
+    { label: "Team Members", value: data.stats.teamMemberCount },
+    { label: "Active Projects", value: data.stats.activeProjectCount },
   ];
 
   return (
@@ -56,11 +62,11 @@ export function ManagerDashboardPage() {
           Manager Overview
         </h1>
         <p className="text-xs text-muted-foreground">
-          Monitor authorized team workloads, active tasks, and pending reviews.
+          Monitor your authorized teams and active projects.
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-3">
         {cards.map((stat) => (
           <Card key={stat.label}>
             <CardHeader>
@@ -70,6 +76,42 @@ export function ManagerDashboardPage() {
           </Card>
         ))}
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Your Teams</CardTitle>
+        </CardHeader>
+        <CardContent className="divide-y divide-border text-xs">
+          {data.teams.length === 0 ? (
+            <p className="text-muted-foreground">
+              No teams assigned to you yet.
+            </p>
+          ) : (
+            data.teams.map((t) => (
+              <div
+                key={t.id}
+                className="flex items-center justify-between py-2.5"
+              >
+                <div>
+                  <span className="font-mono text-muted-foreground mr-2">
+                    {t.code ?? "TEAM"}
+                  </span>
+                  <span className="font-medium">{t.name}</span>
+                  {t.departmentName && (
+                    <span className="ml-2 text-muted-foreground">
+                      · {t.departmentName}
+                    </span>
+                  )}
+                </div>
+                <div className="flex gap-2">
+                  <Badge variant="secondary">{t.memberCount} members</Badge>
+                  <Badge variant="outline">{t.projectCount} projects</Badge>
+                </div>
+              </div>
+            ))
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

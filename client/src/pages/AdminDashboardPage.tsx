@@ -14,10 +14,11 @@ interface AdminDashboardData {
   stats: {
     employeeCount: number;
     managerCount: number;
-    projectCount: number;
-    activeTaskCount: number;
-    completedTaskCount: number;
-    pendingReviewCount: number;
+    activeUserCount: number;
+    inactiveUserCount: number;
+    departmentCount: number;
+    teamCount: number;
+    activeProjectCount: number;
   };
   activePolicy: { version: number; conversionRatePaise: number };
   recentAuditLogs: Array<{
@@ -39,7 +40,9 @@ export function AdminDashboardPage() {
   });
 
   if (isLoading) {
-    return <p className="text-xs text-muted-foreground">Loading admin metrics...</p>;
+    return (
+      <p className="text-xs text-muted-foreground">Loading admin metrics...</p>
+    );
   }
   if (isError || !data) {
     return (
@@ -48,21 +51,24 @@ export function AdminDashboardPage() {
   }
 
   const cards = [
-    { label: "Active Employees", value: data.stats.employeeCount },
-    { label: "Active Managers", value: data.stats.managerCount },
-    { label: "Active Projects", value: data.stats.projectCount },
-    { label: "Active Tasks", value: data.stats.activeTaskCount },
-    { label: "Pending Reviews", value: data.stats.pendingReviewCount },
-    { label: "Completed Tasks", value: data.stats.completedTaskCount },
+    { label: "Total Employees", value: data.stats.employeeCount },
+    { label: "Total Managers", value: data.stats.managerCount },
+    { label: "Active Users", value: data.stats.activeUserCount },
+    { label: "Inactive Users", value: data.stats.inactiveUserCount },
+    { label: "Departments", value: data.stats.departmentCount },
+    { label: "Teams", value: data.stats.teamCount },
+    { label: "Active Projects", value: data.stats.activeProjectCount },
   ];
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Admin Overview</h1>
+          <h1 className="text-xl font-semibold tracking-tight">
+            Admin Overview
+          </h1>
           <p className="text-xs text-muted-foreground">
-            Organization-wide workforce, project, and credit policy status.
+            Organization-wide workforce, departments, teams, and projects.
           </p>
         </div>
         <Badge variant="outline">
@@ -71,7 +77,7 @@ export function AdminDashboardPage() {
         </Badge>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {cards.map((stat) => (
           <Card key={stat.label}>
             <CardHeader>
@@ -86,7 +92,7 @@ export function AdminDashboardPage() {
         <CardHeader>
           <CardTitle>Recent Audit Activity</CardTitle>
           <CardDescription>
-            Real-time security and operational events in your organization.
+            Real-time security and organizational events.
           </CardDescription>
         </CardHeader>
         <CardContent>

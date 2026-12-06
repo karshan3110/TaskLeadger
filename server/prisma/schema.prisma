@@ -74,6 +74,14 @@ enum PayrollStatus {
   PAID
 }
 
+enum ProjectStatus {
+  PLANNED
+  ACTIVE
+  ON_HOLD
+  COMPLETED
+  ARCHIVED
+}
+
 enum DisputeStatus {
   OPEN
   UNDER_INVESTIGATION
@@ -128,12 +136,17 @@ model Organization {
 model User {
   id                     String   @id @default(cuid())
   organizationId         String
+  employeeCode           String?
   email                  String   @unique
   name                   String
   passwordHash           String
   role                   Role     @default(EMPLOYEE)
   avatarUrl              String?
   jobTitle               String?
+  departmentId           String?
+  reportingManagerId     String?
+  joiningDate            DateTime?
+  mustChangePassword     Boolean  @default(false)
   isActive               Boolean  @default(true)
   wipLimit               Int      @default(2)
   sessionVersion         Int      @default(1)
@@ -142,6 +155,12 @@ model User {
   updatedAt              DateTime @updatedAt
 
   organization           Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  department             Department?         @relation("DepartmentMembers", fields: [departmentId], references: [id], onDelete: SetNull)
+  reportingManager       User?               @relation("UserReporting", fields: [reportingManagerId], references: [id], onDelete: SetNull)
+  directReports          User[]              @relation("UserReporting")
+  headedDepartments      Department[]        @relation("DepartmentHead")
+  managedProjects        Project[]           @relation("ProjectManager")
+  createdProjects        Project[]           @relation("ProjectCreator")
   teamMemberships        TeamMember[]
   managedTasks           Task[]              @relation("TaskManager")
   assignedTasks          Task[]              @relation("TaskAssignee")
@@ -167,23 +186,32 @@ model User {
   changeRequestsCreated  TaskChangeRequest[] @relation("ChangeRequestCreator")
   changeRequestsResolved TaskChangeRequest[] @relation("ChangeRequestResponder")
 
+  @@unique([organizationId, employeeCode])
   @@index([organizationId, role, isActive])
   @@index([organizationId, email])
+  @@index([organizationId, departmentId])
 }
 
 model Department {
   id             String   @id @default(cuid())
   organizationId String
+  code           String?
   name           String
   description    String?
+  headId         String?
+  isActive       Boolean  @default(true)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  head           User?        @relation("DepartmentHead", fields: [headId], references: [id], onDelete: SetNull)
+  members        User[]       @relation("DepartmentMembers")
   teams          Team[]
+  projects       Project[]
   tasks          Task[]
 
   @@unique([organizationId, name])
+  @@unique([organizationId, code])
   @@index([organizationId])
 }
 
@@ -191,8 +219,10 @@ model Team {
   id             String   @id @default(cuid())
   organizationId String
   departmentId   String?
+  code           String?
   name           String
   description    String?
+  isActive       Boolean  @default(true)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
@@ -203,6 +233,7 @@ model Team {
   tasks          Task[]
 
   @@unique([organizationId, name])
+  @@unique([organizationId, code])
   @@index([organizationId, departmentId])
 }
 
@@ -221,22 +252,33 @@ model TeamMember {
 }
 
 model Project {
-  id             String   @id @default(cuid())
-  organizationId String
-  teamId         String
-  code           String
-  name           String
-  description    String?
-  isActive       Boolean  @default(true)
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  id               String        @id @default(cuid())
+  organizationId   String
+  departmentId     String?
+  teamId           String
+  projectManagerId String?
+  createdById      String?
+  code             String
+  name             String
+  description      String?
+  priority         TaskPriority  @default(MEDIUM)
+  status           ProjectStatus @default(ACTIVE)
+  startDate        DateTime?
+  expectedEndDate  DateTime?
+  isActive         Boolean       @default(true)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
 
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  team           Team         @relation(fields: [teamId], references: [id], onDelete: Restrict)
-  tasks          Task[]
+  organization     Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  department       Department?   @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  team             Team          @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  projectManager   User?         @relation("ProjectManager", fields: [projectManagerId], references: [id], onDelete: SetNull)
+  createdBy        User?         @relation("ProjectCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  tasks            Task[]
 
   @@unique([organizationId, code])
   @@index([organizationId, teamId])
+  @@index([organizationId, status])
 }
 
 // ==========================================

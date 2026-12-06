@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("Employee Dashboard & Authorization", () => {
-  test("EMPLOYEE page renders all metrics and blocks unauthorized routes", async ({
+  test("EMPLOYEE page renders organizational hierarchy and blocks unauthorized routes", async ({
     page,
   }) => {
     const errors: string[] = [];
@@ -18,12 +18,11 @@ test.describe("Employee Dashboard & Authorization", () => {
     ).toBeVisible();
 
     for (const label of [
-      "Assigned Tasks",
-      "Active Tasks (WIP)",
-      "Pending Review",
-      "Completed Tasks",
-      "Approved Credits",
-      "Estimated Incentives",
+      "Assigned Department",
+      "Reporting Manager",
+      "Employee ID & Designation",
+      "Assigned Teams",
+      "Authorized Projects",
     ]) {
       await expect(page.getByText(label, { exact: true })).toBeVisible();
     }

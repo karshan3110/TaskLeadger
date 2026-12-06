@@ -17,21 +17,20 @@ test.describe("Admin Dashboard & Authorization", () => {
       page.getByRole("heading", { name: "Admin Overview" })
     ).toBeVisible();
 
-    // Verify real DB cards & policy badge
     await expect(page.getByText("Policy v1")).toBeVisible();
     for (const label of [
-      "Active Employees",
-      "Active Managers",
+      "Total Employees",
+      "Total Managers",
+      "Active Users",
+      "Inactive Users",
+      "Departments",
+      "Teams",
       "Active Projects",
-      "Active Tasks",
-      "Pending Reviews",
-      "Completed Tasks",
     ]) {
-      await expect(page.getByText(label)).toBeVisible();
+      await expect(page.getByText(label, { exact: true }).first()).toBeVisible();
     }
     await expect(page.getByText("Recent Audit Activity")).toBeVisible();
 
-    // Interactive shell controls: theme toggle, notifications, sidebar collapse
     await page.getByRole("button", { name: "Toggle theme" }).click();
     await expect(page.locator("html")).toHaveClass(/dark/);
     await page.getByRole("button", { name: "Toggle theme" }).click();
@@ -44,13 +43,11 @@ test.describe("Admin Dashboard & Authorization", () => {
       page.getByRole("button", { name: "Expand sidebar" })
     ).toBeVisible();
 
-    // Cross-role guards
     await page.goto("/employee");
     await expect(page).toHaveURL(/\/admin$/);
     await page.goto("/manager");
     await expect(page).toHaveURL(/\/admin$/);
 
-    // Logout
     await page.getByRole("button", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/\/login$/);
 

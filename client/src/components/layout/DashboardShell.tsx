@@ -2,13 +2,17 @@ import React, { useEffect, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   Bell,
+  Briefcase,
+  Building2,
   ChevronLeft,
   ChevronRight,
+  FolderKanban,
   LayoutDashboard,
   LogOut,
   Menu,
   Moon,
   Sun,
+  Users,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -24,8 +28,18 @@ interface NavItem {
 }
 
 const NAV_BY_ROLE: Record<Role, NavItem[]> = {
-  ADMIN: [{ label: "Overview", href: "/admin", icon: LayoutDashboard }],
-  MANAGER: [{ label: "Overview", href: "/manager", icon: LayoutDashboard }],
+  ADMIN: [
+    { label: "Overview", href: "/admin", icon: LayoutDashboard },
+    { label: "Users", href: "/admin/users", icon: Users },
+    { label: "Departments", href: "/admin/departments", icon: Building2 },
+    { label: "Teams", href: "/admin/teams", icon: Briefcase },
+    { label: "Projects", href: "/admin/projects", icon: FolderKanban },
+  ],
+  MANAGER: [
+    { label: "Overview", href: "/manager", icon: LayoutDashboard },
+    { label: "My Team", href: "/manager/team", icon: Users },
+    { label: "Projects", href: "/manager/projects", icon: FolderKanban },
+  ],
   EMPLOYEE: [{ label: "Overview", href: "/employee", icon: LayoutDashboard }],
 };
 

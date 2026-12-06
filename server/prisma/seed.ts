@@ -1,4 +1,10 @@
-import { PrismaClient, Role, TeamMemberRole } from "@prisma/client";
+import {
+  PrismaClient,
+  ProjectStatus,
+  Role,
+  TaskPriority,
+  TeamMemberRole,
+} from "@prisma/client";
 import argon2 from "argon2";
 import "dotenv/config";
 
@@ -58,62 +64,6 @@ async function main() {
     },
   });
 
-  const admin = await prisma.user.upsert({
-    where: { email: "admin@taskledger.dev" },
-    update: { passwordHash, isActive: true },
-    create: {
-      organizationId: org.id,
-      email: "admin@taskledger.dev",
-      name: "Aarav Mehta",
-      passwordHash,
-      role: Role.ADMIN,
-      jobTitle: "Operations Administrator",
-      isActive: true,
-    },
-  });
-
-  const manager = await prisma.user.upsert({
-    where: { email: "manager@taskledger.dev" },
-    update: { passwordHash, isActive: true },
-    create: {
-      organizationId: org.id,
-      email: "manager@taskledger.dev",
-      name: "Priya Sharma",
-      passwordHash,
-      role: Role.MANAGER,
-      jobTitle: "Engineering Manager",
-      isActive: true,
-    },
-  });
-
-  const employee = await prisma.user.upsert({
-    where: { email: "employee@taskledger.dev" },
-    update: { passwordHash, isActive: true },
-    create: {
-      organizationId: org.id,
-      email: "employee@taskledger.dev",
-      name: "Rohan Verma",
-      passwordHash,
-      role: Role.EMPLOYEE,
-      jobTitle: "Senior Software Engineer",
-      isActive: true,
-    },
-  });
-
-  await prisma.user.upsert({
-    where: { email: "inactive@taskledger.dev" },
-    update: { passwordHash, isActive: false },
-    create: {
-      organizationId: org.id,
-      email: "inactive@taskledger.dev",
-      name: "Inactive User",
-      passwordHash,
-      role: Role.EMPLOYEE,
-      jobTitle: "Former Contractor",
-      isActive: false,
-    },
-  });
-
   const department = await prisma.department.upsert({
     where: {
       organizationId_name: {
@@ -121,11 +71,102 @@ async function main() {
         name: "Engineering",
       },
     },
-    update: {},
+    update: { code: "ENG", isActive: true },
     create: {
       organizationId: org.id,
+      code: "ENG",
       name: "Engineering",
       description: "Core product engineering and platform infrastructure",
+      isActive: true,
+    },
+  });
+
+  const admin = await prisma.user.upsert({
+    where: { email: "admin@taskledger.dev" },
+    update: {
+      passwordHash,
+      isActive: true,
+      employeeCode: "TL-ADM-001",
+      departmentId: department.id,
+    },
+    create: {
+      organizationId: org.id,
+      employeeCode: "TL-ADM-001",
+      email: "admin@taskledger.dev",
+      name: "Aarav Mehta",
+      passwordHash,
+      role: Role.ADMIN,
+      jobTitle: "Operations Administrator",
+      departmentId: department.id,
+      isActive: true,
+    },
+  });
+
+  const manager = await prisma.user.upsert({
+    where: { email: "manager@taskledger.dev" },
+    update: {
+      passwordHash,
+      isActive: true,
+      employeeCode: "TL-MGR-001",
+      departmentId: department.id,
+    },
+    create: {
+      organizationId: org.id,
+      employeeCode: "TL-MGR-001",
+      email: "manager@taskledger.dev",
+      name: "Priya Sharma",
+      passwordHash,
+      role: Role.MANAGER,
+      jobTitle: "Engineering Manager",
+      departmentId: department.id,
+      isActive: true,
+    },
+  });
+
+  await prisma.department.update({
+    where: { id: department.id },
+    data: { headId: manager.id },
+  });
+
+  const employee = await prisma.user.upsert({
+    where: { email: "employee@taskledger.dev" },
+    update: {
+      passwordHash,
+      isActive: true,
+      employeeCode: "TL-EMP-001",
+      departmentId: department.id,
+      reportingManagerId: manager.id,
+    },
+    create: {
+      organizationId: org.id,
+      employeeCode: "TL-EMP-001",
+      email: "employee@taskledger.dev",
+      name: "Rohan Verma",
+      passwordHash,
+      role: Role.EMPLOYEE,
+      jobTitle: "Senior Software Engineer",
+      departmentId: department.id,
+      reportingManagerId: manager.id,
+      isActive: true,
+    },
+  });
+
+  await prisma.user.upsert({
+    where: { email: "inactive@taskledger.dev" },
+    update: {
+      passwordHash,
+      isActive: false,
+      employeeCode: "TL-EMP-999",
+    },
+    create: {
+      organizationId: org.id,
+      employeeCode: "TL-EMP-999",
+      email: "inactive@taskledger.dev",
+      name: "Inactive User",
+      passwordHash,
+      role: Role.EMPLOYEE,
+      jobTitle: "Former Contractor",
+      isActive: false,
     },
   });
 
@@ -136,12 +177,14 @@ async function main() {
         name: "Core Platform",
       },
     },
-    update: {},
+    update: { code: "CORE", isActive: true },
     create: {
       organizationId: org.id,
       departmentId: department.id,
+      code: "CORE",
       name: "Core Platform",
       description: "Backend APIs, security, and ledger systems",
+      isActive: true,
     },
   });
 
@@ -173,13 +216,25 @@ async function main() {
     where: {
       organizationId_code: { organizationId: org.id, code: "TL-CORE" },
     },
-    update: {},
+    update: {
+      departmentId: department.id,
+      projectManagerId: manager.id,
+      createdById: admin.id,
+      status: ProjectStatus.ACTIVE,
+      priority: TaskPriority.HIGH,
+    },
     create: {
       organizationId: org.id,
+      departmentId: department.id,
       teamId: team.id,
+      projectManagerId: manager.id,
+      createdById: admin.id,
       code: "TL-CORE",
       name: "TaskLedger Core Platform",
       description: "Primary enterprise platform delivery",
+      priority: TaskPriority.HIGH,
+      status: ProjectStatus.ACTIVE,
+      isActive: true,
     },
   });
 

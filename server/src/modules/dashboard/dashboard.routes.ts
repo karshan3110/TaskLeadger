@@ -18,42 +18,34 @@ dashboardRouter.get(
       const [
         employeeCount,
         managerCount,
-        projectCount,
-        activeTaskCount,
-        completedTaskCount,
-        pendingReviewCount,
+        activeUserCount,
+        inactiveUserCount,
+        departmentCount,
+        teamCount,
+        activeProjectCount,
         activePolicy,
         recentAuditLogs,
       ] = await Promise.all([
         prisma.user.count({
-          where: { organizationId: orgId, role: Role.EMPLOYEE, isActive: true },
+          where: { organizationId: orgId, role: Role.EMPLOYEE },
         }),
         prisma.user.count({
-          where: { organizationId: orgId, role: Role.MANAGER, isActive: true },
+          where: { organizationId: orgId, role: Role.MANAGER },
         }),
-        prisma.project.count({
+        prisma.user.count({
           where: { organizationId: orgId, isActive: true },
         }),
-        prisma.task.count({
-          where: {
-            organizationId: orgId,
-            status: {
-              in: [
-                "ASSIGNED",
-                "ACCEPTED",
-                "IN_PROGRESS",
-                "BLOCKED",
-                "UNDER_REVIEW",
-                "REWORK",
-              ],
-            },
-          },
+        prisma.user.count({
+          where: { organizationId: orgId, isActive: false },
         }),
-        prisma.task.count({
-          where: { organizationId: orgId, status: "COMPLETED" },
+        prisma.department.count({
+          where: { organizationId: orgId, isActive: true },
         }),
-        prisma.task.count({
-          where: { organizationId: orgId, status: "UNDER_REVIEW" },
+        prisma.team.count({
+          where: { organizationId: orgId, isActive: true },
+        }),
+        prisma.project.count({
+          where: { organizationId: orgId, status: "ACTIVE" },
         }),
         prisma.creditPolicy.findFirst({
           where: { organizationId: orgId, isActive: true },
@@ -63,7 +55,7 @@ dashboardRouter.get(
         prisma.auditLog.findMany({
           where: { organizationId: orgId },
           orderBy: { createdAt: "desc" },
-          take: 5,
+          take: 8,
           include: { actor: { select: { name: true, email: true } } },
         }),
       ]);
@@ -72,10 +64,11 @@ dashboardRouter.get(
         stats: {
           employeeCount,
           managerCount,
-          projectCount,
-          activeTaskCount,
-          completedTaskCount,
-          pendingReviewCount,
+          activeUserCount,
+          inactiveUserCount,
+          departmentCount,
+          teamCount,
+          activeProjectCount,
         },
         activePolicy: activePolicy ?? { version: 1, conversionRatePaise: 500 },
         recentAuditLogs: recentAuditLogs.map((l) => ({
@@ -98,47 +91,47 @@ dashboardRouter.get(
   async (req, res, next) => {
     try {
       const { organizationId, userId } = req.auth!;
-      const [
-        teamCount,
-        assignedCount,
-        activeCount,
-        pendingReviewCount,
-        blockedCount,
-        completedCount,
-      ] = await Promise.all([
-        prisma.teamMember.count({
-          where: { userId, role: "MANAGER" },
-        }),
-        prisma.task.count({
-          where: { organizationId, managerId: userId, status: "ASSIGNED" },
-        }),
-        prisma.task.count({
+      const [teams, activeProjectCount] = await Promise.all([
+        prisma.team.findMany({
           where: {
             organizationId,
-            managerId: userId,
-            status: { in: ["ACCEPTED", "IN_PROGRESS", "REWORK"] },
+            isActive: true,
+            members: { some: { userId } },
+          },
+          include: {
+            department: { select: { name: true } },
+            _count: { select: { members: true, projects: true } },
           },
         }),
-        prisma.task.count({
-          where: { organizationId, managerId: userId, status: "UNDER_REVIEW" },
-        }),
-        prisma.task.count({
-          where: { organizationId, managerId: userId, status: "BLOCKED" },
-        }),
-        prisma.task.count({
-          where: { organizationId, managerId: userId, status: "COMPLETED" },
+        prisma.project.count({
+          where: {
+            organizationId,
+            status: "ACTIVE",
+            team: { members: { some: { userId } } },
+          },
         }),
       ]);
 
+      const teamMemberIds = await prisma.teamMember.findMany({
+        where: { teamId: { in: teams.map((t) => t.id) } },
+        select: { userId: true },
+        distinct: ["userId"],
+      });
+
       res.json({
         stats: {
-          teamCount,
-          assignedCount,
-          activeCount,
-          pendingReviewCount,
-          blockedCount,
-          completedCount,
+          teamCount: teams.length,
+          teamMemberCount: teamMemberIds.length,
+          activeProjectCount,
         },
+        teams: teams.map((t) => ({
+          id: t.id,
+          code: t.code,
+          name: t.name,
+          departmentName: t.department?.name ?? null,
+          memberCount: t._count.members,
+          projectCount: t._count.projects,
+        })),
       });
     } catch (err) {
       next(err);
@@ -152,44 +145,59 @@ dashboardRouter.get(
   async (req, res, next) => {
     try {
       const { organizationId, userId } = req.auth!;
-      const [
-        assignedCount,
-        activeCount,
-        pendingReviewCount,
-        completedCount,
-        ledgerAgg,
-      ] = await Promise.all([
-        prisma.task.count({
-          where: { organizationId, assigneeId: userId, status: "ASSIGNED" },
-        }),
-        prisma.task.count({
-          where: {
-            organizationId,
-            assigneeId: userId,
-            status: { in: ["ACCEPTED", "IN_PROGRESS", "REWORK"] },
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: {
+          employeeCode: true,
+          jobTitle: true,
+          department: { select: { id: true, name: true, code: true } },
+          reportingManager: {
+            select: { id: true, name: true, email: true, jobTitle: true },
           },
-        }),
-        prisma.task.count({
-          where: { organizationId, assigneeId: userId, status: "UNDER_REVIEW" },
-        }),
-        prisma.task.count({
-          where: { organizationId, assigneeId: userId, status: "COMPLETED" },
-        }),
-        prisma.creditTransaction.aggregate({
-          where: { organizationId, employeeId: userId },
-          _sum: { creditAmount: true, monetaryValuePaise: true },
-        }),
-      ]);
+          teamMemberships: {
+            include: {
+              team: {
+                select: {
+                  id: true,
+                  code: true,
+                  name: true,
+                  projects: {
+                    where: { organizationId, isActive: true },
+                    select: {
+                      id: true,
+                      code: true,
+                      name: true,
+                      status: true,
+                      priority: true,
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      });
+
+      const teams = (user?.teamMemberships ?? []).map((tm) => ({
+        id: tm.team.id,
+        code: tm.team.code,
+        name: tm.team.name,
+        role: tm.role,
+      }));
+
+      const projects = (user?.teamMemberships ?? []).flatMap(
+        (tm) => tm.team.projects
+      );
 
       res.json({
-        stats: {
-          assignedCount,
-          activeCount,
-          pendingReviewCount,
-          completedCount,
-          approvedCredits: ledgerAgg._sum.creditAmount ?? 0,
-          approvedMonetaryPaise: ledgerAgg._sum.monetaryValuePaise ?? 0,
+        profile: {
+          employeeCode: user?.employeeCode ?? null,
+          jobTitle: user?.jobTitle ?? null,
+          department: user?.department ?? null,
+          reportingManager: user?.reportingManager ?? null,
         },
+        teams,
+        projects,
       });
     } catch (err) {
       next(err);
